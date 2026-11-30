@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="UTF-8" />
+  <title>FPharmacy</title>
+  <link rel="stylesheet" href="index.css">
+</head>
+<body>
+  <header>
+    <button class="logo" onclick="chamar('ir_para_pagina', 'catalogo')">FPharmacy</button>
+    <div class="acoes-topo">
+      <button class="link-btn" onclick="chamar('ir_para_pagina', 'catalogo')">Produtos</button>
+      <button class="link-btn" onclick="chamar('ir_para_pagina', 'carrinho')">
+        Carrinho (<span id="total-qtd">0</span>)
+      </button>
+      <button class="btn-sair" onclick="chamar('guardar_e_terminar')">Terminar e guardar</button>
+    </div>
+  </header>
+
+  <!-- PÁGINA 1: CATÁLOGO -->
+  <div id="pagina-catalogo">
+    <h1>Nossos produtos</h1>
+    <div class="layout">
+      <aside class="lateral">
+        <h2>Categorias</h2>
+        <div id="categorias"></div>
+        <h2 style="margin-top: 20px;">Receita</h2>
+        <label class="filtro-item">
+          <input type="checkbox" id="chk-receita" onchange="chamar('alternar_apenas_receita')">
+          Apenas receita (S)
+        </label>
+      </aside>
+      <main class="grelha" id="grelha"></main>
+    </div>
+  </div>
+
+  <!-- PÁGINA 2: CARRINHO E FATURA -->
+  <div id="pagina-carrinho" style="display: none;">
+    <h1>O seu carrinho</h1>
+
+    <section class="secao-box">
+      <h2>Itens selecionados</h2>
+      <div id="conteudo-carrinho"></div>
+      <div class="totais-box" id="rodape-carrinho"></div>
+    </section>
+
+    <section class="secao-box" id="secao-fatura" style="display: none;">
+      <h2>Fatura</h2>
+      <div id="conteudo-fatura"></div>
+    </section>
+  </div>
+
+  <script>
+    async function mostrarProdutos() {
+      const produtos = await window.pywebview.api.get_products();
+      const grelha = document.getElementById("grelha");
+
+      grelha.innerHTML = produtos.map(p => `
+        <div class="card">
+          <div class="nome">${p.name}</div>
+          <div class="preco">${p.price.toFixed(2).replace(".", ",")} €</div>
+          <div class="stock">Stock: ${p.stock}</div>
+          <div class="controles">
+            <button class="btn-circ">−</button>
+            <span>0</span>
+            <button class="btn-circ">+</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    window.addEventListener("pywebviewready", mostrarProdutos);
+  </script>
+</body>
+</html>
