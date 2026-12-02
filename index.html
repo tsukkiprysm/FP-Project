@@ -49,27 +49,5 @@
       <div id="conteudo-fatura"></div>
     </section>
   </div>
-
-  <script>
-    async function mostrarProdutos() {
-      const produtos = await window.pywebview.api.get_products();
-      const grelha = document.getElementById("grelha");
-
-      grelha.innerHTML = produtos.map(p => `
-        <div class="card">
-          <div class="nome">${p.name}</div>
-          <div class="preco">${p.price.toFixed(2).replace(".", ",")} €</div>
-          <div class="stock">Stock: ${p.stock}</div>
-          <div class="controles">
-            <button class="btn-circ">−</button>
-            <span>0</span>
-            <button class="btn-circ">+</button>
-          </div>
-        </div>
-      `).join("");
-    }
-
-    window.addEventListener("pywebviewready", mostrarProdutos);
-  </script>
 </body>
 </html>
