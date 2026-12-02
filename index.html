@@ -7,13 +7,13 @@
 </head>
 <body>
   <header>
-    <button class="logo" onclick="chamar('ir_para_pagina', 'catalogo')">FPharmacy</button>
+    <button class="logo">FPharmacy</button>
     <div class="acoes-topo">
-      <button class="link-btn" onclick="chamar('ir_para_pagina', 'catalogo')">Produtos</button>
-      <button class="link-btn" onclick="chamar('ir_para_pagina', 'carrinho')">
+      <button class="link-btn">Produtos</button>
+      <button class="link-btn">
         Carrinho (<span id="total-qtd">0</span>)
       </button>
-      <button class="btn-sair" onclick="chamar('guardar_e_terminar')">Terminar e guardar</button>
+      <button class="btn-sair">Terminar e guardar</button>
     </div>
   </header>
 
@@ -26,7 +26,7 @@
         <div id="categorias"></div>
         <h2 style="margin-top: 20px;">Receita</h2>
         <label class="filtro-item">
-          <input type="checkbox" id="chk-receita" onchange="chamar('alternar_apenas_receita')">
+          <input type="checkbox" id="chk-receita">
           Apenas receita (S)
         </label>
       </aside>
