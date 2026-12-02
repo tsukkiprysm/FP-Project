@@ -13,11 +13,12 @@ database = BASEDIR / "produtos.txt"
 arquivo_comparticipacoes = BASEDIR / "comparticipacoes.txt"
 html_file = BASEDIR / "index.html"
 
-# estado do programa - variáveis globais
+# estado do programa (variáveis globais)
 products = {}            # código -> dicionário com os dados do produto
 comparticipacoes = {}    # categoria (minúsculas) -> percentagem
 cart = {}                # código -> quantidade
 window = None            # janela do pywebview
+selected = set()         # filtros marcados
 
 # Ler a base de dados
 def read_database(file):
@@ -28,13 +29,13 @@ def read_database(file):
             for product_info in database:
                 product_info = product_info.strip()
                 if product_info == "": continue
-                code, name, category, price, stock, receipt = product_info.split(";")
+                code, name, category, price, stock, compart = product_info.split(";")
                 product_dict[code] = {
                     "name": name,
                     "category": category,
                     "price": float(price),
                     "stock": int(stock),
-                    "receipt": receipt == "S",
+                    "compart": compart == "S",
                 }
         except ValueError as e:
             print("Ocorreu um erro ao ler a base de dados:", e)
@@ -109,6 +110,44 @@ def render_catalog(items):
         #get(f"#add-{code}").events.click += lambda e, c=code: add_to_cart(c)
         #get(f"#remove-{code}").events.click += lambda e, c=code: remove_from_cart(c)
 
+# Render das categorias:
+def fill_categories():
+    categories = set()
+    for p in products.values():
+        categories.add(p["category"])
+    sorted_categories = sorted(categories)
+
+    options = []
+    for number, category in enumerate(sorted_categories):
+        options.append(f'<label class="filtro-item"><input type="checkbox" id="chk-{number}">{escape(category)}</label>')
+    fill("#categorias", options)
+
+    for number, category in enumerate(sorted_categories):
+        get(f"#chk-{number}").events.click += lambda e, c=category: toggle_filter(c)
+
+# Selecionar produtos por categoria
+def toggle_filter(name):
+
+    # marca/desmarca o filtro
+    if name in selected:
+        selected.remove(name)
+    else:
+        selected.add(name)
+
+    categories = selected - {"comparticipado"}   # só as categorias marcadas
+
+    # escolher os produtos que cumprem os filtros
+    items = []
+    for code, p in products.items():
+        if len(categories) > 0 and p["category"] not in categories:
+            continue
+        if "comparticipado" in selected and not p["compart"]:
+            continue
+        items.append((code, p))
+
+    render_catalog(items)
+
+
 # Adicionar produtos ao carrinho
 #def add_product_to_cart():
 
@@ -127,6 +166,8 @@ def render_catalog(items):
 
 # Carregar funções após o html carregar
 def on_loaded():
+    fill_categories()
+    get("#chk-compart").events.click += lambda e: toggle_filter("comparticipado")
     render_catalog(list(products.items()))
 
 
