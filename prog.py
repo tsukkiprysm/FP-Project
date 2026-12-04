@@ -90,32 +90,34 @@ def render_catalog(items):
 
         price = f"{p['price']:.2f}€".replace(".", ",")
 
+        cart_quantity = cart.get(code, 0)
+
         cards.append(f"""
         <div class="card">
           <div class="nome">{escape(p['name'])}</div>
           <div class="preco">{price}</div>
           <div class="stock">{stock_text}</div>
           <div class="controles">
-            <button id="remove-{code}" class="btn-circ">−</button>
-            <span>0</span>
-            <button id="add-{code}" class="btn-circ">+</button>
+            <button id="remove-{code}" class="btn-circ" {"disabled" if cart_quantity == 0 else ""}>−</button>
+            <span id="qty-{code}">{cart_quantity}</span>
+            <button id="add-{code}" class="btn-circ" {"disabled" if p['stock'] <= 0 or cart_quantity >= p['stock'] else ""}>+</button>
           </div>
         </div>""")
 
     fill("#grelha", cards)
 
-    # os botões só existem depois de o HTML estar na página
-    # (o "c=code" garante que cada botão fica com o seu próprio código)
-    #for code, p in items:
-        #get(f"#add-{code}").events.click += lambda e, c=code: add_to_cart(c)
-        #get(f"#remove-{code}").events.click += lambda e, c=code: remove_from_cart(c)
+    # comentado pq as funções n existem ainda
+    # o "c=code" garante que cada botão fica com o seu próprio código
+    for code, p in items:
+        get(f"#add-{code}").events.click += lambda e, c=code: add_to_cart(c)
+        get(f"#remove-{code}").events.click += lambda e, c=code: remove_from_cart(c)
 
 # Render das categorias:
 def fill_categories():
     categories = set()
-    for p in products.values():
-        categories.add(p["category"])
-    sorted_categories = sorted(categories)
+    for p in products.values():    #pega os valores dos produtos
+        categories.add(p["category"])     #adiciona a categoria, o set previne que elas repitam
+    sorted_categories = sorted(categories)      #sorted por questão de melhor leitura
 
     options = []
     for number, category in enumerate(sorted_categories):
@@ -149,8 +151,63 @@ def toggle_filter(name):
 
 
 # Adicionar produtos ao carrinho
-#def add_product_to_cart():
+def add_to_cart(code):
+    if code not in products:
+        return
 
+    product = products[code]
+
+    if product["stock"] <= 0:
+        return
+
+    if code in cart:
+        if cart[code] < product["stock"]:
+            cart[code] += 1
+    else:
+        cart[code] = 1
+    
+    print(cart)
+    update_cart_display(code)
+
+# Remover produto do carrinho
+def remove_from_cart(code):
+    if code not in cart:
+        return
+    
+    cart[code] -= 1
+    
+    if cart[code] <= 0:
+        cart.pop(code, None)
+        print(cart)
+
+    print(cart)
+    update_cart_display(code)
+
+# Atualiza o span de quantidade
+def update_cart_display(code):
+    # Encontrar o elemento span que mostra a quantidade
+    span_element = get(f"#qty-{code}")
+    if span_element:
+        quantidade = cart.get(code, 0)
+        span_element.text = str(quantidade)
+        
+        # Atualizar estado dos botões
+        btn_add = get(f"#add-{code}")
+        btn_remove = get(f"#remove-{code}")
+        
+        if btn_add and btn_remove:
+            # Desabilitar botão - se quantidade for 0
+            if quantidade == 0:
+                btn_remove.attributes["disabled"] = 'disabled'
+            else:
+                btn_remove.attributes["disabled"] = None
+            
+            # Desabilitar botão + se atingiu stock máximo
+            produto = products.get(code)
+            if produto and quantidade >= produto["stock"]:
+                btn_add.attributes["disabled"] = 'disabled'
+            else:
+                btn_add.attributes["disabled"] = None
 
 # Consultar o carrinho de compras
 
