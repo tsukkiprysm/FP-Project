@@ -24,7 +24,7 @@ selected = set()         # filtros marcados
 def read_database(file):
     product_dict = {}
     with open(file, "r") as database:
-        try:
+        try:    
             next(database) #pula a primeira linha
             for product_info in database:
                 product_info = product_info.strip()
@@ -149,7 +149,6 @@ def toggle_filter(name):
 
     render_catalog(items)
 
-
 # Adicionar produtos ao carrinho
 def add_to_cart(code):
     if code not in products:
@@ -183,6 +182,14 @@ def remove_from_cart(code):
     print(cart)
     update_cart_display(code)
 
+#Atualiza o span do numero de produtos no carrinho
+def update_cart_button():
+
+    total = sum(cart.values())
+    span_element = get("#total-qtd")
+    if span_element:
+        span_element.text = str(total)
+
 # Atualiza o span de quantidade
 def update_cart_display(code):
     # Encontrar o elemento span que mostra a quantidade
@@ -208,8 +215,41 @@ def update_cart_display(code):
                 btn_add.attributes["disabled"] = 'disabled'
             else:
                 btn_add.attributes["disabled"] = None
+    update_cart_button()
 
 # Consultar o carrinho de compras
+def show_page(page):
+    print('Ele carrega a página')
+    if page == "catalogo":
+        get("#pagina-carrinho").hide()
+        get("#pagina-catalogo").show()
+    else:
+        get("#pagina-catalogo").hide()
+        get("#pagina-carrinho").show()
+        render_carrinho()
+
+def render_carrinho():
+
+    carrinho = []
+
+    for code,quant in cart.items():
+        nome = products[code]['name']
+        if products[code]['compart'] == True:
+            price = round(products[code]['price'] - (products[code]['price']*(1/float(comparticipacoes[products[code]['category']]['percentage']))),2)
+        else:
+            price = products[code]['price']
+
+        carrinho.append(
+            f"""
+        <div class="card">
+          <div class="nome">{escape(products[code]['name'])}</div>
+          <div class="preco">{price}</div>
+          <div class="stock">{quant}</div>
+        </div>""")
+    
+    fill("#conteudo-carrinho", carrinho)
+        
+        
 
 
 # Aplicar comparticipações por categoria
@@ -225,6 +265,9 @@ def update_cart_display(code):
 def on_loaded():
     fill_categories()
     get("#chk-compart").events.click += lambda e: toggle_filter("comparticipado")
+    print('Ele chega aqui')
+    get("#btn-produtos").events.click += lambda e: show_page("catalogo")
+    get("#btn-carrinho").events.click += lambda e: show_page("carrinho")
     render_catalog(list(products.items()))
 
 
@@ -245,4 +288,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-
