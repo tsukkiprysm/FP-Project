@@ -149,7 +149,7 @@ def toggle_filter(name):
 
     render_catalog(items)
 
-# Adicionar produtos ao carrinho
+# Adicionar produtos ao carrinho    
 def add_to_cart(code):
     if code not in products:
         return
@@ -218,15 +218,38 @@ def update_cart_display(code):
     update_cart_button()
 
 # Consultar o carrinho de compras
+# Aplicar comparticipações por categoria
 def show_page(page):
     print('Ele carrega a página')
     if page == "catalogo":
         get("#pagina-carrinho").hide()
         get("#pagina-catalogo").show()
-    else:
+        get("#pagina-fatura").hide()
+        render_catalog(list(products.items()))
+
+    elif page == "carrinho":
         get("#pagina-catalogo").hide()
         get("#pagina-carrinho").show()
+        get("#pagina-fatura").hide()
         render_carrinho()
+    elif page == "fatura":
+        get("#pagina-catalogo").hide()
+        get("#pagina-carrinho").hide()
+        get("#pagina-fatura").show()
+        emitir_fatura()
+    elif page == "finalizar":
+        get("#pagina-carrinho").hide()
+        get("#pagina-fatura").hide()
+        get("#pagina-catalogo").show()
+
+        update_stock()   # desconta o stock, grava no ficheiro e limpa o carrinho
+
+        # limpar os filtros: esvazia o set e desmarca todas as checkboxes no HTML
+        selected.clear()
+        window.evaluate_js("document.querySelectorAll('input[type=checkbox]').forEach(c => c.checked = false)")
+
+        # desenhar o catálogo de novo, com todos os produtos e o stock atualizado
+        render_catalog(list(products.items()))
 
 def render_carrinho():
 
@@ -235,31 +258,121 @@ def render_carrinho():
     for code,quant in cart.items():
         nome = products[code]['name']
         if products[code]['compart'] == True:
-            price = round(products[code]['price'] - (products[code]['price']*(1/float(comparticipacoes[products[code]['category']]['percentage']))),2)
+            price = round(quant*(products[code]['price'] - (products[code]['price']*(1/float(comparticipacoes[products[code]['category']]['percentage'])))),2)
         else:
-            price = products[code]['price']
+            price = quant*products[code]['price']
 
         carrinho.append(
             f"""
         <div class="card">
           <div class="nome">{escape(products[code]['name'])}</div>
-          <div class="preco">{price}</div>
+          <div class="preco">{round(price,2)}€</div>
           <div class="stock">{quant}</div>
         </div>""")
-    
+
     fill("#conteudo-carrinho", carrinho)
-        
-        
-
-
-# Aplicar comparticipações por categoria
-
 
 # Pagar e emitir fatura
 
+def calcular_linha(code, quant):
+    produto = products[code]
+    bruto = quant * produto["price"]
+    desconto = 0
+
+    if produto["compart"]:
+        # procura a categoria tal como está, ou em minúsculas
+        info = comparticipacoes.get(produto["category"]) or comparticipacoes.get(produto["category"].lower())
+        if info:
+            desconto = bruto * float(info["percentage"]) / 100
+
+    return bruto, desconto, bruto - desconto
+
+def emitir_fatura():
+    # carrinho vazio: não há nada para faturar
+    if len(cart) == 0:
+        return
+
+    # agrupar os códigos por categoria: {"analgésicos": ["P001", "P003"], ...}
+    categories = {}
+    for code in cart:
+        category = products[code]["category"]
+        if category not in categories:
+            categories[category] = []
+        categories[category].append(code)
+
+    # totais da fatura inteira
+    total_bruto = 0
+    total_desconto = 0
+    total_pagar = 0
+
+    linhas = []
+    for cat in sorted(categories):
+        # linha de cabeçalho da categoria (colspan junta as 5 colunas numa só)
+        linhas.append(f'<tr><th colspan="5" style="text-align:left">{escape(cat)}</th></tr>')
+
+        for prod in categories[cat]:
+            quant = cart[prod]
+            bruto, desconto, total = calcular_linha(prod, quant)
+
+            # somar aos totais gerais
+            total_bruto += bruto
+            total_desconto += desconto
+            total_pagar += total
+
+            if desconto>0:
+                comp = f"- {desconto:.2f}€"
+            else:
+                comp = "-"
+
+            linhas.append(f"""
+                <tr>
+                    <td>{escape(products[prod]['name'])}</td>
+                    <td>{quant}</td>
+                    <td>{products[prod]['price']:.2f}€</td>
+                    <td>{comp}</td>
+                    <td>{total:.2f}€</td>
+                </tr>""")
+
+    linhas.append(f"""
+            <tr>
+                <td colspan="2"><strong>TOTAIS</strong></td>
+                <td><strong>{total_bruto:.2f}€</strong></td>
+                <td><strong>- {total_desconto:.2f}€</strong></td>
+                <td><strong>{total_pagar:.2f}€</strong></td>
+            </tr>""")
+
+    # tabela completa: cabeçalho + linhas + totais
+    tabela = f"""
+        <table style="width:100%">
+            <tr>
+                <th>Produto</th><th>Qtd</th><th>Preço un.</th><th>Comparticipação</th><th>Total</th>
+            </tr>
+            {''.join(linhas)}
+        </table>"""
+
+    fill("#conteudo-fatura", [tabela])
 
 #Terminar e guardar o stock
+# Atualiza o stock no produtos.txt e limpa o carrinho
+def update_stock():
+    # desconta no stock de cada produto a quantidade que estava no carrinho
+    for code, quant in cart.items():
+        products[code]["stock"] -= quant
 
+    # lê o ficheiro para guardar a primeira linha (cabeçalho) tal como está
+    with open(database, "r") as file:
+        header = file.readline()
+
+    # reescreve o ficheiro com o cabeçalho + os produtos atualizados
+    with open(database, "w") as file:
+        file.write(header)
+        for code, p in products.items():
+            compart = "S" if p["compart"] else "N"
+            file.write(f"{code};{p['name']};{p['category']};{p['price']};{p['stock']};{compart}\n")
+
+    # limpa o carrinho
+    cart.clear()
+    update_cart_button()   # volta a pôr o número do botão a 0
 
 # Carregar funções após o html carregar
 def on_loaded():
@@ -268,6 +381,9 @@ def on_loaded():
     print('Ele chega aqui')
     get("#btn-produtos").events.click += lambda e: show_page("catalogo")
     get("#btn-carrinho").events.click += lambda e: show_page("carrinho")
+    get("#btn-pagar").events.click += lambda e: show_page("fatura")
+    get("#btn-finalizar").events.click += lambda e: show_page("finalizar")
+    get("#btn-sair").events.click += lambda e: window.destroy()
     render_catalog(list(products.items()))
 
 

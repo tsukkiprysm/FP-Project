@@ -13,7 +13,7 @@
       <button class="link-btn" id="btn-carrinho">
         Carrinho (<span id="total-qtd">0</span>)
       </button>
-      <button class="btn-sair">Terminar e guardar</button>
+      <button class="btn-sair" id="btn-sair">Terminar e guardar</button>
     </div>
   </header>
 
@@ -34,7 +34,7 @@
     </div>
   </div>
 
-  <!-- PÁGINA 2: CARRINHO E FATURA -->
+  <!-- PÁGINA 2: CARRINHO -->
   <div id="pagina-carrinho" style="display: none;">
     <h1>O seu carrinho</h1>
 
@@ -43,11 +43,17 @@
       <div id="conteudo-carrinho"></div>
       <div class="totais-box" id="rodape-carrinho"></div>
     </section>
+    <button class="btn-sair" id="btn-pagar">Pagar</button>
+  </div>
 
-    <section class="secao-box" id="secao-fatura" style="display: none;">
+  <!-- PÁGINA 3: FATURA -->
+
+    <div class="secao-box" id="pagina-fatura" style="display: none; margin-top: 20px;">
       <h2>Fatura</h2>
       <div id="conteudo-fatura"></div>
-    </section>
-  </div>
+      <button class="btn-sair" id="btn-finalizar">Finalizar</button>
+
+    </div>
+
 </body>
 </html>
