@@ -1,8 +1,5 @@
 # GRUPO: P16G
 
-# Desenvolvam o trabalho neste ficheiro.
-# Podem criar outros ficheiros e importá-los aqui.
-
 from pathlib import Path
 from html import escape
 import webview
@@ -14,18 +11,18 @@ arquivo_comparticipacoes = BASEDIR / "comparticipacoes.txt"
 html_file = BASEDIR / "index.html"
 
 # estado do programa (variáveis globais)
-products = {}            # código -> dicionário com os dados do produto
-comparticipacoes = {}    # categoria (minúsculas) -> percentagem
-cart = {}                # código -> quantidade
-window = None            # janela do pywebview
-selected = set()         # filtros marcados
+products = {}
+comparticipacoes = {}
+cart = {}
+window = None
+selected = set()
 
 # Ler a base de dados
 def read_database(file):
     product_dict = {}
     with open(file, "r") as database:
         try:    
-            next(database) #pula a primeira linha
+            next(database)
             for product_info in database:
                 product_info = product_info.strip()
                 if product_info == "": continue
@@ -47,7 +44,7 @@ def read_comparticipacoes(file):
     compart_dict = {}
     with open(file, "r") as compartlist:
         try:
-            next(compartlist) #pula a primeira linha
+            next(compartlist)
             for compart_info in compartlist:
                 compart_info = compart_info.strip()
                 if compart_info == "": continue
@@ -74,9 +71,6 @@ def fill(selector, pieces):
 # Consultar produtos disponíveis
 # Render dos cards de produtos
 def render_catalog(items):
-    #items é uma lista de (código, produto_info)
-
-    # se não houver nada lá, obviamente não dá render.
     if len(items) == 0:
         fill("#grelha", ["<p>Nenhum produto encontrado.</p>"])
         return
@@ -106,8 +100,6 @@ def render_catalog(items):
 
     fill("#grelha", cards)
 
-    # comentado pq as funções n existem ainda
-    # o "c=code" garante que cada botão fica com o seu próprio código
     for code, p in items:
         get(f"#add-{code}").events.click += lambda e, c=code: add_to_cart(c)
         get(f"#remove-{code}").events.click += lambda e, c=code: remove_from_cart(c)
@@ -115,9 +107,9 @@ def render_catalog(items):
 # Render das categorias:
 def fill_categories():
     categories = set()
-    for p in products.values():    #pega os valores dos produtos
-        categories.add(p["category"])     #adiciona a categoria, o set previne que elas repitam
-    sorted_categories = sorted(categories)      #sorted por questão de melhor leitura
+    for p in products.values():
+        categories.add(p["category"])
+    sorted_categories = sorted(categories)
 
     options = []
     for number, category in enumerate(sorted_categories):
@@ -130,15 +122,13 @@ def fill_categories():
 # Selecionar produtos por categoria
 def toggle_filter(name):
 
-    # marca/desmarca o filtro
     if name in selected:
         selected.remove(name)
     else:
         selected.add(name)
 
-    categories = selected - {"comparticipado"}   # só as categorias marcadas
+    categories = selected - {"comparticipado"}
 
-    # escolher os produtos que cumprem os filtros
     items = []
     for code, p in products.items():
         if len(categories) > 0 and p["category"] not in categories:
@@ -242,15 +232,14 @@ def show_page(page):
         get("#pagina-fatura").hide()
         get("#pagina-catalogo").show()
 
-        update_stock()   # desconta o stock, grava no ficheiro e limpa o carrinho
+        update_stock()
 
-        # limpar os filtros: esvazia o set e desmarca todas as checkboxes no HTML
         selected.clear()
         window.evaluate_js("document.querySelectorAll('input[type=checkbox]').forEach(c => c.checked = false)")
 
-        # desenhar o catálogo de novo, com todos os produtos e o stock atualizado
         render_catalog(list(products.items()))
 
+#Mostra o carrinho na página
 def render_carrinho():
 
     carrinho = []
@@ -264,35 +253,32 @@ def render_carrinho():
 
         carrinho.append(
             f"""
-        <div class="card">
-          <div class="nome">{escape(products[code]['name'])}</div>
-          <div class="preco">{round(price,2)}€</div>
-          <div class="stock">{quant}</div>
-        </div>""")
+            <div class="card-cart">
+            <div class="nome">{escape(products[code]['name'])}</div>
+            <div class="preco">{round(price,2)}€</div>
+            <div class="stock">{quant}</div>
+            </div>""")
 
     fill("#conteudo-carrinho", carrinho)
 
-# Pagar e emitir fatura
-
+# Calcula o valor de cada linha da Fatura
 def calcular_linha(code, quant):
     produto = products[code]
     bruto = quant * produto["price"]
     desconto = 0
 
     if produto["compart"]:
-        # procura a categoria tal como está, ou em minúsculas
         info = comparticipacoes.get(produto["category"]) or comparticipacoes.get(produto["category"].lower())
         if info:
             desconto = bruto * float(info["percentage"]) / 100
 
     return bruto, desconto, bruto - desconto
 
+#Gera a Fatura
 def emitir_fatura():
-    # carrinho vazio: não há nada para faturar
     if len(cart) == 0:
         return
 
-    # agrupar os códigos por categoria: {"analgésicos": ["P001", "P003"], ...}
     categories = {}
     for code in cart:
         category = products[code]["category"]
@@ -300,14 +286,12 @@ def emitir_fatura():
             categories[category] = []
         categories[category].append(code)
 
-    # totais da fatura inteira
     total_bruto = 0
     total_desconto = 0
     total_pagar = 0
 
     linhas = []
     for cat in sorted(categories):
-        # linha de cabeçalho da categoria (colspan junta as 5 colunas numa só)
         linhas.append(f'<tr><th colspan="5" style="text-align:left">{escape(cat)}</th></tr>')
 
         for prod in categories[cat]:
@@ -341,7 +325,6 @@ def emitir_fatura():
                 <td><strong>{total_pagar:.2f}€</strong></td>
             </tr>""")
 
-    # tabela completa: cabeçalho + linhas + totais
     tabela = f"""
         <table style="width:100%">
             <tr>
@@ -352,27 +335,22 @@ def emitir_fatura():
 
     fill("#conteudo-fatura", [tabela])
 
-#Terminar e guardar o stock
 # Atualiza o stock no produtos.txt e limpa o carrinho
 def update_stock():
-    # desconta no stock de cada produto a quantidade que estava no carrinho
     for code, quant in cart.items():
         products[code]["stock"] -= quant
 
-    # lê o ficheiro para guardar a primeira linha (cabeçalho) tal como está
     with open(database, "r") as file:
         header = file.readline()
 
-    # reescreve o ficheiro com o cabeçalho + os produtos atualizados
     with open(database, "w") as file:
         file.write(header)
         for code, p in products.items():
             compart = "S" if p["compart"] else "N"
             file.write(f"{code};{p['name']};{p['category']};{p['price']};{p['stock']};{compart}\n")
 
-    # limpa o carrinho
     cart.clear()
-    update_cart_button()   # volta a pôr o número do botão a 0
+    update_cart_button()
 
 # Carregar funções após o html carregar
 def on_loaded():
@@ -385,7 +363,6 @@ def on_loaded():
     get("#btn-finalizar").events.click += lambda e: show_page("finalizar")
     get("#btn-sair").events.click += lambda e: window.destroy()
     render_catalog(list(products.items()))
-
 
 def main():
     global products, comparticipacoes, window

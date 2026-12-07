@@ -1,10 +1,6 @@
 # README - Informações sobre o trabalho
 
-Este ficheiro tem a identificação do grupo e instruções e informações
-necessárias para os utilizadores testarem e avaliarem o trabalho.
-
-GRUPO: ...  (Preenche aqui o nome do grupo (tipo P17X))
-
+GRUPO: P16G
 
 ## Informações Gerais (NÃO ALTERAR)
 
@@ -14,40 +10,33 @@ e tem de ser executável num ambiente Unix standard (Linux, WSL ou MacOS).
 
 ## Instalação
 
-(Coloque aqui instruções que sejam necessárias para se poder correr o programa
-sem problemas.  Por exemplo, para instalar módulos opcionais requeridos.)
-
-...
+Para correr o programa tem de instalar antes o pyWebView
 
 
 ## Executar o programa
 
-(Coloque aqui instruções para executar o programa, exemplos de linhas de
-comando, descrição dos argumentos, etc.)
-
-...
+Para executar o programa é preciso ter a API pyWebView instalada e dar run no "prog.py"
 
 
 ## Funcionalidades base
 
-(Para cada funcionalidade pedida no enunciado, indique se foi implementada
-completa ou parcialmente, e pode acrescentar outras informações relevantes.)
+Ler a base de dados de produtos -> implementada na totalidade
 
-...
+Consultar produtos disponíveis -> implementada na totalidade
+
+Adicionar produto ao carrinho de compras -> implementada na totalidade
+
+Consultar o carrinho de compras ->  implementada na totalidade
+
+Aplicar comparticipações por categoria -> implementada na totalidade
+
+Pagar e emitir fatura -> implementada na totalidade
+
+Terminar e guardar o stock -> implementada na totalidade
+
+Interface e robustez -> implementada na totalidade
 
 
 ## Funcionalidades extra
 
-(Descreva aqui quaisquer funcionalidades ou aspetos extra que tenha
-acrescentado no seu trabalho.)
-
-...
-
-
-## Casos de teste
-
-(Coloque aqui sugestões de casos de teste, que entenda serem relevantes para
-demonstrar a correção e robustez e funcionalidades do seu programa.)
-
-...
-
+Para além da conexão entre HTML e Python, não foram implementadas quaisquer funcionalidades extra
